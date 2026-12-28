@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smash or Pass</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 58'%3E%3Cg transform='rotate(-4 29 29)'%3E%3Crect x='3' y='3' width='52' height='52' fill='%23fff' stroke='%23161513' stroke-width='3'/%3E%3Ctext x='29' y='43' text-anchor='middle' font-family='Impact,sans-serif' font-size='42' fill='%23161513'%3ES%3C/text%3E%3C/g%3E%3Cg transform='rotate(4 91 29)'%3E%3Crect x='65' y='3' width='52' height='52' fill='%23ffd92e' stroke='%23161513' stroke-width='3'/%3E%3Ctext x='91' y='43' text-anchor='middle' font-family='Impact,sans-serif' font-size='42' fill='%23161513'%3EP%3C/text%3E%3C/g%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -13,12 +14,9 @@ body{font-family:'Space Mono',monospace;color:var(--ink);background:var(--paper)
 main{width:100%;max-width:420px;margin:auto}
 h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.05}
 h1{font-size:3rem;margin:10px 0}h2{font-size:1.6rem;margin:8px 0}p{margin:10px 0;line-height:1.45}
-.title{margin:8px 0 14px;cursor:default;user-select:none}
-.title span{display:inline-block;font-family:Anton,Impact,sans-serif;font-size:3.1rem;line-height:1;padding:4px 7px;margin:3px 1px;background:#fff;box-shadow:2px 3px 0 #0004;transform:rotate(-4deg)}
-.title span:nth-child(3n){background:var(--yellow);transform:rotate(3deg)}
-.title span:nth-child(4n){background:var(--ink);color:#fff;transform:rotate(-1deg)}
-.title span:nth-child(5n){background:var(--red);color:#fff;transform:rotate(5deg)}
-.title br+span,.title br~span{font-size:2.6rem}
+.title{display:block;width:min(100%,350px);height:auto;margin:8px auto 4px;cursor:pointer;user-select:none;overflow:visible;filter:drop-shadow(4px 5px 0 #161513)}
+.title text{font-family:Anton,Impact,sans-serif;font-weight:400}
+.logo-note{margin:2px 0 16px;font-family:'Permanent Marker',cursive;color:var(--blue);font-size:1.1rem;transform:rotate(-2deg)}
 .note{font-family:'Permanent Marker',cursive;color:var(--blue);font-size:1.1rem;transform:rotate(-2deg)}
 .box{background:#fffdf6;border:2px solid var(--ink);box-shadow:7px 7px 0 var(--ink);padding:18px;margin:22px 0;transform:rotate(-.8deg)}
 .box.alt{background:var(--blue);color:#fff;transform:rotate(1deg)}
@@ -58,7 +56,11 @@ footer{font-size:.65rem;margin-top:18px}footer img{height:14px;display:block;mar
 .ck-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
 .ck-grid button{font-size:.75rem;padding:0;margin:0;background:#fff;color:#000;border:2px solid #000;box-shadow:none;aspect-ratio:2/3;overflow:hidden;letter-spacing:0;text-transform:none}
 .ck-grid button.picked{background:#000;color:#fff}
-.ck-grid img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.1)}
+.ck-grid img{width:100%;height:100%;aspect-ratio:2/3;object-fit:cover;display:block;filter:grayscale(1) contrast(1.1)}
+.ck-grid button.guess-mode{outline:4px solid #000;outline-offset:2px;cursor:crosshair}
+.ck-grid button.guess-target{background:#000;color:#fff;outline:5px solid #000}
+.ck-turn{font-family:Anton,Impact,sans-serif;font-size:1.4rem;margin:8px 0;padding:8px;border:2px solid #000;background:#fff}
+.ck-turn.mine{background:#000;color:#fff}.ck-grid button:disabled{cursor:default}
 .ck-grid button.off{opacity:.25;text-decoration:line-through}
 .ck button{background:#000;color:#fff;box-shadow:4px 4px 0 #888;border:2px solid #000}
 .ck button.ghost{background:#fff;color:#000}
@@ -128,7 +130,7 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 const button = (text, onclick, className = "") => el("button", { textContent: text, onclick, className });
-const image = (src, alt) => el("img", { src, alt, draggable: false, onerror() { this.onerror = null; this.src = FALLBACK; } });
+const image = (src, alt) => el("img", { src, alt, loading: "lazy", decoding: "async", draggable: false, onerror() { this.onerror = null; this.src = FALLBACK; } });
 function screen(...nodes) { onHome = false; app.replaceChildren(...nodes); window.scrollTo(0, 0); }
 function loading(text = "On découpe les magazines…") { screen(el("div", { className: "spin" }), el("p", { textContent: text })); }
 function failure(message, retry) {
@@ -189,16 +191,27 @@ function home() {
   run++; stopDuel(); localStorage.removeItem("sop_game");
   history.replaceState(null, "", location.pathname);
   const input = el("input", { className: "join", maxLength: 6, placeholder: "CODE", ariaLabel: "Code de partie" });
-  const title = el("h1", { className: "title", ariaLabel: "Smash or Pass",
-    onclick: () => { hidden.value = ""; hidden.focus(); } });
-  ["SMASH", "ORPASS"].forEach((word, i) => {
-    if (i) title.append(el("br"));
-    [...word].forEach((letter, j) => {
-      title.append(el("span", { textContent: letter }));
-      if (i && j === 1) title.append(" ");
-    });
-  });
-  screen(title, el("p", { className: "note", textContent: "Pour une super soirée du nouvel ans" }),
+  const title = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  title.setAttribute("class", "title"); title.setAttribute("viewBox", "0 0 350 166");
+  title.setAttribute("role", "img"); title.setAttribute("aria-label", "Smash or Pass");
+  title.setAttribute("tabindex", "0");
+  title.onclick = () => { hidden.value = ""; hidden.focus(); };
+  title.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hidden.value = ""; hidden.focus(); } };
+  title.innerHTML = `<g transform="translate(14 9)">
+    <g transform="rotate(-4 27 27)"><rect x="0" y="0" width="52" height="52" fill="#fff"/><text x="26" y="40" text-anchor="middle" font-size="41" fill="#161513">S</text></g>
+    <g transform="rotate(3 82 27)"><rect x="55" y="0" width="52" height="52" fill="#ffd92e"/><text x="81" y="40" text-anchor="middle" font-size="41" fill="#161513">M</text></g>
+    <g transform="rotate(-2 137 27)"><rect x="110" y="0" width="52" height="52" fill="#e8391d"/><text x="136" y="40" text-anchor="middle" font-size="41" fill="#fff">A</text></g>
+    <g transform="rotate(4 192 27)"><rect x="165" y="0" width="52" height="52" fill="#161513"/><text x="191" y="40" text-anchor="middle" font-size="41" fill="#fff">S</text></g>
+    <g transform="rotate(-3 247 27)"><rect x="220" y="0" width="52" height="52" fill="#fff"/><text x="246" y="40" text-anchor="middle" font-size="41" fill="#161513">H</text></g>
+    <g transform="translate(2 69)">
+      <g transform="rotate(3 24 25)"><rect width="48" height="50" fill="#ffd92e"/><text x="24" y="38" text-anchor="middle" font-size="39" fill="#161513">O</text></g>
+      <g transform="rotate(-3 75 25)"><rect x="51" width="48" height="50" fill="#e8391d"/><text x="75" y="38" text-anchor="middle" font-size="39" fill="#fff">R</text></g>
+      <g transform="rotate(2 139 25)"><rect x="122" width="48" height="50" fill="#161513"/><text x="146" y="38" text-anchor="middle" font-size="39" fill="#fff">P</text></g>
+      <g transform="rotate(-4 190 25)"><rect x="173" width="48" height="50" fill="#fff"/><text x="197" y="38" text-anchor="middle" font-size="39" fill="#161513">A</text></g>
+      <g transform="rotate(4 241 25)"><rect x="224" width="48" height="50" fill="#ffd92e"/><text x="248" y="38" text-anchor="middle" font-size="39" fill="#161513">S</text></g>
+      <g transform="rotate(-2 292 25)"><rect x="275" width="48" height="50" fill="#e8391d"/><text x="299" y="38" text-anchor="middle" font-size="39" fill="#fff">S</text></g>
+    </g></g>`;
+  screen(title, el("p", { className: "logo-note", textContent: "Pour une super soirée du nouvel an" }),
     el("div", { className: "box" }, el("h2", { textContent: "Tout seul" }), button("Mode classique", () => solo(false))),
     el("div", { className: "box alt" }, el("h2", { textContent: "À deux, à distance" }), button("Créer une partie", () => createGame(false)),
       el("p", { textContent: "ou tape le code de ton pote" }), input, button("Rejoindre", () => joinGame(input.value), "ghost")));
@@ -326,9 +339,7 @@ async function joinGame(raw) {
     const g = snap.data();
     if (g.expiresAt.toMillis() < Date.now()) return failure("Cette partie a expiré.");
     if (g.left) return failure("Cette partie a été abandonnée.");
-    if (g.mode === "ck") {
-      if (g.host !== f.uid && g.guest !== f.uid && g.guest) return failure("Partie complète.");
-    }
+    if (g.host !== f.uid && g.guest !== f.uid && g.guest) return failure("Partie complète.");
     if (g.host !== f.uid && g.guest !== f.uid) await f.updateDoc(ref, { guest: f.uid, guestSeen: f.serverTimestamp() });
     if (id === run) await enterGame(code);
   } catch (e) {
@@ -485,7 +496,7 @@ async function enterCK(code, f, ref, g, id) {
   const role = g.host === f.uid ? "host" : "guest";
   if (id !== run) return;
   stopDuel();
-  const d = D = { f, code, ref, role, other: role === "host" ? "guest" : "host", data: g, view: "", beat: 0, ck: true };
+  const d = D = { f, code, ref, role, other: role === "host" ? "guest" : "host", data: g, view: "", ck: true, lastCKSig: null };
   store.set("sop_game", code);
   store.set("sop_old", [...store.get("sop_old", []).filter(x => x.code !== code), { code, exp: g.expiresAt.toMillis() }]);
   d.unsub = f.onSnapshot(ref, { includeMetadataChanges: true }, s => {
@@ -494,14 +505,15 @@ async function enterCK(code, f, ref, g, id) {
     d.data = s.data();
     ckUpdate(d);
   }, () => { if (D === d) { stopDuel(); failure("Synchronisation interrompue.", () => joinGame(code)); } });
-  d.timer = setInterval(() => {
-    if (++d.beat % 4 === 0) f.updateDoc(ref, { [role + "Seen"]: f.serverTimestamp() }).catch(() => {});
-  }, 5000);
+  // Pas de heartbeat : il provoquait des snapshots sans changement de jeu.
 }
 
 function ckUpdate(d) {
   const g = d.data;
   if (g.left && g.left !== d.role) { stopDuel(); localStorage.removeItem("sop_game"); return failure("Votre adversaire a quitté la partie."); }
+  const signature = JSON.stringify([g.guest, g.board, g.hostPick, g.guestPick, g.turn, g.winner]);
+  if (signature === d.lastCKSig) return;
+  d.lastCKSig = signature;
   if (!g.guest) {
     if (d.view === "lobby") return;
     d.view = "lobby";
@@ -525,7 +537,16 @@ function ckUpdate(d) {
     return screen(el("div", { className: "ck" }, el("h2", { textContent: "Personnage choisi" }),
       el("p", { textContent: "En attente que ton adversaire choisisse le sien…" }), el("div", { className: "spin" })), button("Quitter", quit, "quit"));
   }
-  ckPlay(d);
+  if (g.winner) {
+    if (d.view !== "ckend") {
+      d.view = "ckend";
+      screen(el("div", { className: "ck" }, el("h2", { textContent: g.winner === d.role ? "Tu as gagné !" : "Tu as perdu." }),
+        el("p", { textContent: "La partie est terminée." })), button("Rejouer", createCK, "ghost"), button("Accueil", home, "quit"));
+    }
+    return;
+  }
+  if (d.view !== "ckplay") ckPlay(d);
+  else ckRender(d);
 }
 
 function ckPickScreen(d, g) {
@@ -533,9 +554,9 @@ function ckPickScreen(d, g) {
   g.board.forEach(file => {
     const b = el("button", { type: "button", onclick: async () => {
       if (d.picking) return;
-      d.picking = true;
+      d.picking = true; b.disabled = true;
       try { await d.f.updateDoc(d.ref, { [d.role + "Pick"]: file, [d.role + "Seen"]: d.f.serverTimestamp() }); }
-      catch { d.picking = false; toast("Choix non enregistré, réessayez."); }
+      catch { d.picking = false; b.disabled = false; toast("Choix non enregistré, réessayez."); }
     } });
     b.append(image("images/cki/" + encodeURIComponent(file), file));
     grid.append(b);
@@ -545,53 +566,77 @@ function ckPickScreen(d, g) {
 }
 
 function ckPlay(d) {
+  d.view = "ckplay";
   const g = d.data;
-  const myTurn = g.turn === d.role && !g.winner;
-  const log = el("div", { className: "ck-log" }, ...(g.log || []).map(m => el("p", { textContent: m })));
   const grid = el("div", { className: "ck-grid" });
-  const eliminated = g[d.role + "Out"] || [];
+  const key = `cki-flips-${d.code}-${d.role}`;
+  let flipped;
+  try { flipped = new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { flipped = new Set(); }
+  const cards = new Map();
   g.board.forEach(file => {
-    const b = el("button", { type: "button", className: eliminated.includes(file) ? "off" : "", onclick: () => {
-      if (!eliminated.includes(file)) return;
-    } });
-    const off = eliminated.includes(file);
-    b.className = off ? "off" : "";
-    b.onclick = () => {
-      const list = [...(g[d.role + "Out"] || [])];
-      const i = list.indexOf(file);
-      if (i >= 0) list.splice(i, 1); else list.push(file);
-      d.f.updateDoc(d.ref, { [d.role + "Out"]: list }).catch(() => toast("Mise à jour impossible."));
-    };
+    const b = el("button", { type: "button", className: flipped.has(file) ? "off" : "", ariaLabel: `Carte ${file}` });
     b.append(image("images/cki/" + encodeURIComponent(file), file));
-    grid.append(b);
+    b.onclick = () => {
+      if (d.ckUI?.guessMode) return ckGuess(d, file);
+      if (flipped.has(file)) flipped.delete(file); else flipped.add(file);
+      try { localStorage.setItem(key, JSON.stringify([...flipped])); } catch {}
+      b.classList.toggle("off", flipped.has(file));
+    };
+    cards.set(file, b); grid.append(b);
   });
-  const mine = g[d.role + "Pick"];
-  const status = g.winner
-    ? (g.winner === d.role ? "Tu as gagné !" : "Tu as perdu.")
-    : (myTurn ? "À toi de poser une question !" : "Tour de ton adversaire…");
-  const actions = [];
-  if (!g.winner) {
-    actions.push(button(myTurn ? "J'ai une question" : "Attendre", () => {
-      const q = prompt("Pose ta question (oui/non) :");
-      if (!q) return;
-      const entry = `${d.role === "host" ? "Joueur 1" : "Joueur 2"} : ${q.trim()}`;
-      d.f.updateDoc(d.ref, { log: [...(g.log || []), entry], turn: d.other }).catch(() => toast("Question non envoyée."));
-    }, myTurn ? "" : "ghost"));
-    actions.push(button("Répondre / deviner", () => {
-      const guess = prompt("Quel est le personnage de ton adversaire ? (indique son nom ou la carte)");
-      if (!guess) return;
-      const fileGuess = g.board.includes(guess.trim()) ? guess.trim() : null;
-      const isRight = fileGuess && fileGuess === g[d.other + "Pick"];
-      const updates = isRight ? { winner: d.role } : { log: [...(g.log || []), `${d.role === "host" ? "Joueur 1" : "Joueur 2"} : tentative ratée`] };
-      d.f.updateDoc(d.ref, updates).catch(() => toast("Action impossible."));
-    }, "ghost"));
+  const statusNode = el("p", { className: "ck-turn" });
+  const hint = el("p", { textContent: "Tape sur tes cartes pour les retourner ; ces marques sont privées et propres à cet appareil." });
+  const guessHint = el("p", { textContent: "Choisis sur le plateau le personnage que tu penses être celui de ton adversaire." });
+  const guessButton = button("Deviner le personnage", () => { d.ckUI.guessMode = true; ckRender(d); }, "ghost");
+  const cancelGuess = button("Annuler la devinette", () => { d.ckUI.guessMode = false; ckRender(d); }, "ghost");
+  const pass = button("Passer le tour", async () => {
+    const now = d.data;
+    if (now.turn !== d.role || d.busy) return;
+    d.busy = true; pass.disabled = true;
+    const previousTurn = now.turn;
+    d.data = { ...now, turn: d.other };
+    ckRender(d);
+    try { await d.f.updateDoc(d.ref, { turn: d.other, [d.role + "Seen"]: d.f.serverTimestamp() }); }
+    catch { d.data = { ...d.data, turn: previousTurn }; toast("Impossible de passer le tour."); }
+    finally { d.busy = false; ckRender(d); }
+  });
+  const quitButton = button("Quitter", quit, "quit");
+  const shell = el("div", { className: "ck" }, el("h2", { textContent: "Qui est-ce ?" }), statusNode,
+    hint, guessHint, grid, guessButton, cancelGuess);
+  screen(shell, pass, quitButton);
+  d.ckUI = { statusNode, hint, guessHint, guessButton, cancelGuess, pass, cards, flipped, guessMode: false };
+  ckRender(d);
+}
+
+async function ckGuess(d, file) {
+  if (d.busy || d.data.turn !== d.role || d.data.winner) return;
+  d.busy = true;
+  for (const b of d.ckUI.cards.values()) b.disabled = true;
+  try {
+    const winner = file === d.data[d.other + "Pick"] ? d.role : d.other;
+    await d.f.updateDoc(d.ref, { winner });
+  } catch { toast("Tentative non enregistrée, réessayez."); }
+  finally { d.busy = false; for (const b of d.ckUI.cards.values()) b.disabled = false; }
+}
+
+function ckRender(d) {
+  const ui = d.ckUI, g = d.data;
+  if (!ui) return;
+  const myTurn = g.turn === d.role;
+  ui.statusNode.textContent = myTurn ? "C'est ton tour" : "Tour de ton adversaire";
+  ui.statusNode.classList.toggle("mine", myTurn);
+  ui.hint.hidden = ui.guessMode;
+  ui.guessHint.hidden = !ui.guessMode;
+  ui.guessButton.hidden = ui.guessMode || !myTurn;
+  ui.cancelGuess.hidden = !ui.guessMode;
+  ui.pass.disabled = !myTurn || !!d.busy;
+  ui.pass.textContent = myTurn ? "Passer le tour" : "Tour suivant";
+  for (const [file, card] of ui.cards) {
+    card.classList.toggle("off", ui.flipped.has(file));
+    card.classList.toggle("guess-mode", ui.guessMode);
+    card.classList.remove("guess-target");
+    card.disabled = !!d.busy;
   }
-  screen(el("div", { className: "ck" }, el("h2", { textContent: status }),
-      el("p", { textContent: "Perso choisi par toi : ✔ (caché à ton adversaire)" }),
-      el("p", { textContent: "Tape une carte pour la barrer ou la rouvrir." }), grid,
-      el("h2", { textContent: "Historique" }), log),
-    ...actions, button("Rejouer", createCK, "ghost"), button("Accueil", quit, "quit"));
-  if (mine === null) return;
 }
 
 /* ========= CODE SECRET ========= */
@@ -626,5 +671,6 @@ home();
 if (invited) joinGame(invited);
 else if (current) joinGame(current);
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"8607d2a720d14b038279025b2b5a82e5","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
