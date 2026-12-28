@@ -49,7 +49,7 @@ input.join{width:100%;padding:10px;border:2px dashed var(--ink);background:#fff;
 .item img{width:60px;height:90px;object-fit:contain}
 #secret{position:fixed;inset:0;background:var(--ink);display:none;align-items:center;justify-content:center;padding:25px;z-index:5}
 #secret>div{width:100%;max-width:320px;animation:drop .5s}#secret h2{color:var(--yellow);font-size:3rem;margin-bottom:20px}
-#hidden{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px}
+#hidden{position:fixed;bottom:8px;left:8px;width:90px;opacity:.15;font-size:14px;padding:4px;z-index:5}
 #toast{position:fixed;bottom:12px;left:12px;right:12px;background:var(--ink);color:#fff;padding:12px;display:none;z-index:9}
 footer{font-size:.65rem;margin-top:18px}footer img{height:14px;display:block;margin:4px auto}
 @keyframes drop{from{opacity:0;transform:scale(1.12) rotate(4deg)}}
@@ -61,7 +61,7 @@ footer{font-size:.65rem;margin-top:18px}footer img{height:14px;display:block;mar
 </head>
 <body>
 <main id="app"></main>
-<input id="hidden" inputmode="numeric" maxlength="12" autocomplete="off" aria-hidden="true" tabindex="-1">
+<input id="hidden" inputmode="text" maxlength="12" autocomplete="off" placeholder="code" aria-label="Code">
 <div id="secret"><div>
   <h2>Dossier<br>classé ouvert</h2>
   <button id="goSecret">Jouer seul</button>
@@ -90,7 +90,8 @@ const CONFIG = {
 
 /* Images du mode secret, dans images/secret/ */
 const SECRET_IMAGES = [
-  // { file: "exemple.png", name: "Nom affiché", desc: "Description facultative" },
+  { file: "spiderman.jpeg", name: "Spider-Man", desc: "" },
+  { file: "autre.png", name: "Autre nom", desc: "Une description" },
 ];
 
 /* ========= OUTILS ========= */
