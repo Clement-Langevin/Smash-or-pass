@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smash or Pass</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#161513;--paper:#eee8da;--red:#e8391d;--blue:#2336c9;--yellow:#ffd92e}
+body{font-family:'Space Mono',monospace;color:var(--ink);background:var(--paper);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px;text-align:center;overflow-x:hidden;
+  background-image:radial-gradient(#16151322 1px,transparent 1.3px);background-size:7px 7px}
+main{width:100%;max-width:420px;margin:auto}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.05}
+h1{font-size:3rem;margin:10px 0}h2{font-size:1.6rem;margin:8px 0}p{margin:10px 0;line-height:1.45}
+.title{margin:8px 0 14px;cursor:default;user-select:none}
+.title span{display:inline-block;font-family:Anton,Impact,sans-serif;font-size:3.1rem;line-height:1;padding:4px 7px;margin:3px 1px;background:#fff;box-shadow:2px 3px 0 #0004;transform:rotate(-4deg)}
+.title span:nth-child(3n){background:var(--yellow);transform:rotate(3deg)}
+.title span:nth-child(4n){background:var(--ink);color:#fff;transform:rotate(-1deg)}
+.title span:nth-child(5n){background:var(--red);color:#fff;transform:rotate(5deg)}
+.title br+span,.title br~span{font-size:2.6rem}
+.note{font-family:'Permanent Marker',cursive;color:var(--blue);font-size:1.1rem;transform:rotate(-2deg)}
+.box{background:#fffdf6;border:2px solid var(--ink);box-shadow:7px 7px 0 var(--ink);padding:18px;margin:22px 0;transform:rotate(-.8deg)}
+.box.alt{background:var(--blue);color:#fff;transform:rotate(1deg)}
+button{font-family:Anton,Impact,sans-serif;font-size:1.3rem;letter-spacing:1px;text-transform:uppercase;width:100%;margin:7px 0;padding:11px;cursor:pointer;
+  color:var(--ink);background:var(--yellow);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+button:active{transform:translate(4px,4px);box-shadow:none}button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px dashed var(--red);outline-offset:3px}
+.ghost{background:#fffdf6}
+.quit{background:none;border:0;box-shadow:none;font:700 .85rem 'Space Mono',monospace;text-decoration:underline;text-transform:none}
+input.join{width:100%;padding:10px;border:2px dashed var(--ink);background:#fff;text-align:center;font:700 1.5rem 'Space Mono',monospace;letter-spacing:6px;text-transform:uppercase}
+.card{position:relative;width:min(100%,max(260px,calc(62vh * .667 + 24px)));margin:0 auto;background:#fff;padding:12px 12px 6px;box-shadow:0 10px 25px #0004;transform:rotate(-1deg);touch-action:pan-y;cursor:grab;user-select:none;animation:drop .3s}
+.card::before{content:"";position:absolute;width:110px;height:28px;background:#ffd92eb0;top:-18px;left:calc(50% - 55px);transform:rotate(-3deg);z-index:1}
+.card img{width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;display:block;background:var(--ink);pointer-events:none}
+.card h2{font-size:1.8rem}.card p{font-size:.85rem}
+.stamp{position:absolute;top:35px;font-family:Anton,Impact,sans-serif;font-size:3.2rem;padding:0 14px;border:6px solid;background:#fffc;opacity:0}
+.yes{left:22px;color:#08794a;transform:rotate(-15deg)}.no{right:22px;color:var(--red);transform:rotate(15deg)}
+.card.smash{animation:right .45s .15s forwards}.card.pass{animation:left .45s .15s forwards}
+.card.smash .yes,.card.pass .no{opacity:1!important}
+.row{display:flex;gap:16px;margin-top:14px}
+.row .smashbtn{background:var(--red);color:#fff}
+.bar{display:flex;gap:4px;margin:6px 0 24px}.bar i{flex:1;height:10px;border:2px solid var(--ink)}.bar i.done{background:var(--ink)}
+.code{font:700 2.6rem 'Space Mono',monospace;letter-spacing:7px;border:3px dashed var(--ink);margin:10px 0;padding:8px}
+.score{font-family:Anton,Impact,sans-serif;font-size:6rem;line-height:1.1;color:var(--red)}
+.gauge{height:26px;border:3px solid var(--ink);background:#fff;margin:10px 0}
+.gauge i{display:block;height:100%;background:var(--red);animation:fill 1.2s ease-out}
+.spin{width:44px;height:44px;border:5px solid var(--ink);margin:24px auto;animation:spin 1s steps(8) infinite}
+.item{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:2px solid var(--ink);padding:8px;margin:10px 0;font-size:.8rem}
+.item img{width:60px;height:90px;object-fit:contain}
+#secret{position:fixed;inset:0;background:var(--ink);display:none;align-items:center;justify-content:center;padding:25px;z-index:5}
+#secret>div{width:100%;max-width:320px;animation:drop .5s}#secret h2{color:var(--yellow);font-size:3rem;margin-bottom:20px}
+#hidden{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px}
+#toast{position:fixed;bottom:12px;left:12px;right:12px;background:var(--ink);color:#fff;padding:12px;display:none;z-index:9}
+footer{font-size:.65rem;margin-top:18px}footer img{height:14px;display:block;margin:4px auto}
+@keyframes drop{from{opacity:0;transform:scale(1.12) rotate(4deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fill{from{width:0}}
+@keyframes right{to{transform:translateX(130%) rotate(25deg);opacity:0}}
+@keyframes left{to{transform:translateX(-130%) rotate(-25deg);opacity:0}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<input id="hidden" inputmode="numeric" maxlength="12" autocomplete="off" aria-hidden="true" tabindex="-1">
+<div id="secret"><div>
+  <h2>Dossier<br>classé ouvert</h2>
+  <button id="goSecret">Jouer seul</button>
+  <button id="duelSecret">Créer un duel secret</button>
+  <button class="ghost" id="closeSecret">Refermer</button>
+</div></div>
+<div id="toast" role="alert"></div>
+<footer id="footer">This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+
+<script type="module">
+/* ========= CONFIGURATION ========= */
+const CONFIG = {
+  secretCode: "6666",            // 4 caractères maximum
+  rounds: 10,                    // si vous changez, changez aussi "10" dans firestore.rules
+  tmdbKey: "e32cd489d269f3ecd619cbcabf155e88",
+  tmdbLogo: "",
+  firebase: {
+    apiKey: "AIzaSyCgDpK_-GCSshY655pbMnjrpA91kwUKbmc",
+    authDomain: "rebobine-ee965.firebaseapp.com",
+    projectId: "rebobine-ee965",
+    storageBucket: "rebobine-ee965.firebasestorage.app",
+    messagingSenderId: "499154439227",
+    appId: "1:499154439227:web:5762a75869671323fde01e"
+  }
+};
+
+/* Images du mode secret, dans images/secret/ */
+const SECRET_IMAGES = [
+  // { file: "exemple.png", name: "Nom affiché", desc: "Description facultative" },
+];
+
+/* ========= OUTILS ========= */
+const app = document.getElementById("app");
+const FALLBACK = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="#ddd"/><text x="150" y="225" font-size="22" text-anchor="middle">Photo indisponible</text></svg>');
+let run = 0;
+let onHome = false;
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(c => c !== null));
+  return node;
+}
+const button = (text, onclick, className = "") => el("button", { textContent: text, onclick, className });
+const image = (src, alt) => el("img", { src, alt, draggable: false, onerror() { this.onerror = null; this.src = FALLBACK; } });
+function screen(...nodes) { onHome = false; app.replaceChildren(...nodes); window.scrollTo(0, 0); }
+function loading(text = "On découpe les magazines…") { screen(el("div", { className: "spin" }), el("p", { textContent: text })); }
+function failure(message, retry) {
+  screen(el("div", { className: "box" }, el("h2", { textContent: "Raté !" }), el("p", { textContent: message }),
+    retry ? button("Réessayer", retry) : null, button("Accueil", home, "ghost")));
+}
+let toastTimer;
+function toast(message) {
+  const t = document.getElementById("toast");
+  t.textContent = message; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 4000);
+}
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+/* ========= API TMDB ========= */
+async function tmdb(path) {
+  const url = `https://api.themoviedb.org/3${path}${path.includes("?") ? "&" : "?"}api_key=${CONFIG.tmdbKey}&language=fr-FR`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  if (res.status === 401) throw new Error("Clé TMDB refusée.");
+  if (res.status === 429) throw new Error("Trop de requêtes, patientez un instant.");
+  if (!res.ok) throw new Error(`Erreur TMDB (${res.status}).`);
+  return res.json();
+}
+function isAdultAndAlive(p) {
+  if (!p.birthday || p.deathday || p.adult) return false;
+  const limit = new Date(); limit.setFullYear(limit.getFullYear() - 18);
+  return new Date(p.birthday) <= limit;
+}
+async function celebrities(count) {
+  const pages = shuffle([...Array(10)].map((_, i) => i + 1)).slice(0, 3);
+  const lists = await Promise.all(pages.map(p => tmdb(`/person/popular?page=${p}`)));
+  const unique = new Map(lists.flatMap(l => l.results)
+    .filter(p => !p.adult && p.profile_path && p.known_for_department === "Acting"
+      && p.known_for?.some(k => !k.adult && k.vote_count >= 200))
+    .map(p => [p.id, p]));
+  const candidates = shuffle([...unique.values()]);
+  const found = [];
+  for (let i = 0; i < candidates.length && found.length < count; i += 8) {
+    const details = await Promise.all(candidates.slice(i, i + 8).map(p => tmdb(`/person/${p.id}`).catch(() => null)));
+    details.filter(p => p && p.profile_path && isAdultAndAlive(p))
+      .forEach(p => found.push({ name: p.name, photo: `https://image.tmdb.org/t/p/h632${p.profile_path}` }));
+  }
+  if (found.length < count) throw new Error("Pas assez de célébrités reçues. Réessayez.");
+  return found.slice(0, count);
+}
+async function buildDeck(secret) {
+  const locals = secret ? shuffle(SECRET_IMAGES).slice(0, Math.ceil(CONFIG.rounds / 2))
+    .map(i => ({ name: i.name, desc: i.desc || "", photo: "images/secret/" + encodeURIComponent(i.file) })) : [];
+  return shuffle([...locals, ...await celebrities(CONFIG.rounds - locals.length)]);
+}
+
+/* ========= ACCUEIL ========= */
+function home() {
+  run++; stopDuel(); localStorage.removeItem("sop_game");
+  history.replaceState(null, "", location.pathname);
+  const input = el("input", { className: "join", maxLength: 6, placeholder: "CODE", ariaLabel: "Code de partie" });
+  const title = el("h1", { className: "title", ariaLabel: "Smash or Pass",
+    onclick: () => { hidden.value = ""; hidden.focus(); } });
+  ["SMASH", "ORPASS"].forEach((word, i) => {
+    if (i) title.append(el("br"));
+    [...word].forEach((letter, j) => {
+      title.append(el("span", { textContent: letter }));
+      if (i && j === 1) title.append(" ");
+    });
+  });
+  screen(title, el("p", { className: "note", textContent: "Pour une super soirée du nouvel ans" }),
+    el("div", { className: "box" }, el("h2", { textContent: "Tout seul" }), button("Mode classique", () => solo(false))),
+    el("div", { className: "box alt" }, el("h2", { textContent: "À deux, à distance" }), button("Créer une partie", () => createGame(false)),
+      el("p", { textContent: "ou tape le code de ton pote" }), input, button("Rejoindre", () => joinGame(input.value), "ghost")));
+  onHome = true;
+}
+
+/* ========= CARTES ========= */
+function showCard(card, index, total, onChoice, extra = null) {
+  const yes = el("b", { className: "stamp yes", textContent: "SMASH" });
+  const no = el("b", { className: "stamp no", textContent: "PASS" });
+  const view = el("div", { className: "card" }, image(card.photo, card.name), yes, no, el("h2", { textContent: card.name }),
+    card.desc ? el("p", { textContent: card.desc }) : null);
+  let start = null, dx = 0, busy = false;
+  const reset = () => { view.style.transform = ""; yes.style.opacity = no.style.opacity = 0; };
+  const choose = async value => {
+    if (busy) return;
+    busy = pass.disabled = smash.disabled = true;
+    view.style.animation = "";
+    view.classList.add(value ? "smash" : "pass");
+    await new Promise(r => setTimeout(r, 600));
+    try { await onChoice(value); }
+    catch { view.classList.remove("smash", "pass"); reset(); busy = pass.disabled = smash.disabled = false; toast("Réponse non enregistrée, réessayez."); }
+  };
+  view.onpointerdown = e => { if (busy) return; start = e.clientX; dx = 0; view.style.animation = "none"; view.setPointerCapture(e.pointerId); };
+  view.onpointermove = e => {
+    if (start === null || busy) return;
+    dx = e.clientX - start;
+    view.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    yes.style.opacity = Math.max(0, dx / 90); no.style.opacity = Math.max(0, -dx / 90);
+  };
+  view.onpointerup = () => { if (start === null) return; start = null; if (Math.abs(dx) > 90) choose(dx > 0); else reset(); };
+  view.onpointercancel = () => { start = null; reset(); };
+  const pass = button("Pass 👋", () => choose(false), "ghost");
+  const smash = button("Smash 💚", () => choose(true), "smashbtn");
+  const bar = el("div", { className: "bar", ariaLabel: `${index + 1} sur ${total}` },
+    ...[...Array(total)].map((_, i) => el("i", { className: i < index ? "done" : "" })));
+  screen(el("p", { textContent: `n° ${index + 1} / ${total}` }), bar,
+    ...(extra ? [extra] : []), view, el("div", { className: "row" }, pass, smash), button("Quitter", quit, "quit"));
+}
+function detail(card, text) {
+  return el("div", { className: "item" }, image(card.photo, card.name), el("div", {}, el("b", { textContent: card.name }), el("div", { textContent: text })));
+}
+const label = v => v ? "Smash 💚" : "Pass 👋";
+
+/* ========= SOLO ET SECRET ========= */
+async function solo(secret) {
+  const id = ++run;
+  loading();
+  try {
+    const deck = await buildDeck(secret);
+    if (id !== run) return;
+    const answers = [];
+    const next = () => {
+      if (answers.length < deck.length) return showCard(deck[answers.length], answers.length, deck.length, v => { if (id === run) { answers.push(v); next(); } });
+      screen(el("h1", { textContent: "Le verdict" }), el("h2", { textContent: `${answers.filter(Boolean).length} Smash / ${answers.filter(a => !a).length} Pass` }),
+        ...deck.map((c, i) => detail(c, label(answers[i]))), button("Rejouer", () => solo(secret)), button("Accueil", home, "ghost"));
+    };
+    next();
+  } catch (e) { if (id === run) failure(e.message || "Vérifiez votre connexion.", () => solo(secret)); }
+}
+
+/* ========= FIREBASE ========= */
+let fb;
+function firebase() {
+  return fb ??= (async () => {
+    const base = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
+    const [core, au, fs] = await Promise.all(["app", "auth", "firestore"].map(m => import(`${base}${m}.js`)));
+    const instance = core.initializeApp(CONFIG.firebase);
+    const auth = au.getAuth(instance);
+    await auth.authStateReady();
+    const user = auth.currentUser || (await au.signInAnonymously(auth)).user;
+    const api = { ...fs, db: fs.getFirestore(instance), uid: user.uid };
+    cleanOld(api);
+    return api;
+  })().catch(e => { fb = null; throw e; });
+}
+async function cleanOld(f) {
+  for (const old of store.get("sop_old", []).filter(g => g.exp < Date.now() - 60000)) {
+    try {
+      const ref = f.doc(f.db, "games", old.code);
+      const snap = await f.getDoc(ref);
+      if (snap.exists()) {
+        const g = snap.data();
+        for (const uid of [g.host, g.guest].filter(Boolean)) await f.deleteDoc(f.doc(f.db, "games", old.code, "answers", uid));
+        await f.deleteDoc(ref);
+      }
+    } catch { /* déjà supprimée */ }
+    store.set("sop_old", store.get("sop_old", []).filter(g => g.code !== old.code));
+  }
+}
+
+/* ========= DUEL ========= */
+let D = null;
+function stopDuel() { if (D) { D.unsub?.(); clearInterval(D.timer); D = null; } }
+
+async function createGame(secret) {
+  const id = ++run;
+  loading("Création de la partie…");
+  try {
+    const f = await firebase();
+    const deck = await buildDeck(secret);
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const code = [...crypto.getRandomValues(new Uint8Array(6))].map(n => chars[n % 32]).join("");
+    if (id !== run) return;
+    await f.setDoc(f.doc(f.db, "games", code), {
+      host: f.uid, guest: null, deck, left: "", hostProgress: 0, guestProgress: 0,
+      createdAt: f.serverTimestamp(), hostSeen: f.serverTimestamp(), guestSeen: null,
+      expiresAt: f.Timestamp.fromMillis(Date.now() + 2 * 3600000)
+    });
+    if (id === run) await enterGame(code);
+  } catch (e) { if (id === run) failure("Impossible de créer la partie. " + e.message, () => createGame(secret)); }
+}
+
+async function joinGame(raw) {
+  const code = raw.trim().toUpperCase();
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return toast("Le code contient 6 caractères (sans O, I, 0 ni 1).");
+  const id = ++run;
+  loading("Connexion à la partie…");
+  try {
+    const f = await firebase();
+    const ref = f.doc(f.db, "games", code);
+    const snap = await f.getDoc(ref);
+    if (id !== run) return;
+    if (!snap.exists()) return failure("Aucune partie avec ce code.");
+    const g = snap.data();
+    if (g.expiresAt.toMillis() < Date.now()) return failure("Cette partie a expiré.");
+    if (g.left) return failure("Cette partie a été abandonnée.");
+    if (g.host !== f.uid && g.guest !== f.uid) await f.updateDoc(ref, { guest: f.uid, guestSeen: f.serverTimestamp() });
+    if (id === run) await enterGame(code);
+  } catch (e) {
+    if (id === run) failure(e.code === "permission-denied" ? "Partie complète, expirée ou inaccessible." : "Connexion impossible. " + e.message, () => joinGame(code));
+  }
+}
+
+async function enterGame(code) {
+  const id = run;
+  const f = await firebase();
+  const ref = f.doc(f.db, "games", code);
+  const snap = await f.getDoc(ref);
+  if (!snap.exists() || snap.data().expiresAt.toMillis() < Date.now()) { localStorage.removeItem("sop_game"); throw new Error("Partie introuvable ou expirée."); }
+  const g = snap.data();
+  const role = g.host === f.uid ? "host" : "guest";
+  const answerRef = f.doc(f.db, "games", code, "answers", f.uid);
+  const saved = await f.getDoc(answerRef);
+  if (id !== run) return;
+  stopDuel();
+  const d = D = { f, code, ref, role, other: role === "host" ? "guest" : "host", answerRef, data: g,
+    mine: saved.exists() ? saved.data().choices : [], view: "", seen: null, seenAt: Date.now(), beat: 0 };
+  store.set("sop_game", code);
+  store.set("sop_old", [...store.get("sop_old", []).filter(x => x.code !== code), { code, exp: g.expiresAt.toMillis() }]);
+
+  d.unsub = f.onSnapshot(ref, { includeMetadataChanges: true }, s => {
+    if (D !== d) return;
+    if (!s.exists()) { stopDuel(); return failure("La partie n'existe plus."); }
+    d.data = s.data();
+    const seen = d.data[d.other + "Seen"]?.toMillis() ?? null;
+    if (seen !== d.seen) { d.seen = seen; d.seenAt = Date.now(); }
+    update(d, s.metadata.hasPendingWrites);
+  }, () => { if (D === d) { stopDuel(); failure("Synchronisation interrompue.", () => joinGame(code)); } });
+
+  d.timer = setInterval(() => {
+    if (d.data.expiresAt.toMillis() < Date.now()) { stopDuel(); return failure("La partie a expiré."); }
+    if (++d.beat % 4 === 0) f.updateDoc(ref, { [role + "Seen"]: f.serverTimestamp() }).catch(() => {});
+    status(d);
+  }, 5000);
+}
+
+function status(d) {
+  const node = document.getElementById("opp");
+  if (!node || !d.data.guest) return;
+  const total = d.data.deck.length, n = d.data[d.other + "Progress"];
+  const offline = n < total && Date.now() - d.seenAt > 60000;
+  node.textContent = `Toi : ${d.mine.length}/${total} · L'autre : ${n}/${total} ${offline ? "(semble déconnecté)" : ""}`;
+}
+
+function update(d, pending) {
+  const g = d.data, total = g.deck.length;
+  if (g.hostProgress === total && g.guestProgress === total) { if (!pending) results(d); return; }
+  if (g.left && g.left !== d.role) { stopDuel(); localStorage.removeItem("sop_game"); return failure("Votre adversaire a quitté la partie."); }
+
+  if (!g.guest) {
+    if (d.view === "lobby") return;
+    d.view = "lobby";
+    const link = `${location.origin}${location.pathname}?partie=${d.code}`;
+    screen(el("div", { className: "box" }, el("h2", { textContent: "Ton code" }),
+      el("div", { className: "code", textContent: d.code }),
+      button("Copier le lien", () => navigator.clipboard?.writeText(link).then(() => toast("Lien copié !")).catch(() => toast(link)) ?? toast(link)),
+      el("div", { className: "spin" }), el("p", { textContent: "En attente du second joueur…" })), button("Annuler", quit, "quit"));
+  } else if (d.mine.length < total) {
+    const index = d.mine.length;
+    if (d.view !== "card" + index) {
+      d.view = "card" + index;
+      showCard(g.deck[index], index, total, v => answer(d, v), el("p", { id: "opp", className: "note" }));
+    }
+  } else if (d.view !== "wait") {
+    d.view = "wait";
+    screen(el("div", { className: "box" }, el("h2", { textContent: "Terminé !" }), el("div", { className: "spin" }),
+      el("p", { textContent: "En attente de ton adversaire…" }), el("p", { id: "opp" })), button("Quitter", quit, "quit"));
+  }
+  status(d);
+}
+
+async function answer(d, value) {
+  const { f } = d;
+  const choices = [...d.mine, value];
+  const batch = f.writeBatch(f.db);
+  batch.set(d.answerRef, { choices, expiresAt: d.data.expiresAt });
+  batch.update(d.ref, { [d.role + "Progress"]: choices.length, [d.role + "Seen"]: f.serverTimestamp() });
+  const previous = d.mine;
+  d.mine = choices;
+  try { await batch.commit(); } catch (e) { d.mine = previous; throw e; }
+  if (D === d) update(d, false);
+}
+
+const verdict = p => p >= 80 ? "Âmes sœurs, c'est suspect." : p >= 60 ? "Très bonne connexion !" : p >= 40 ? "Il y a un petit quelque chose." : "Les opposés s'attirent… paraît-il.";
+
+async function results(d) {
+  if (d.view === "results" || d.fetching) return;
+  d.fetching = true;
+  try {
+    const snap = await d.f.getDoc(d.f.doc(d.f.db, "games", d.code, "answers", d.data[d.other]));
+    if (D !== d) return;
+    const theirs = snap.data().choices, deck = d.data.deck;
+    d.mine = (await d.f.getDoc(d.answerRef)).data().choices;
+    if (D !== d) return;
+    d.view = "results"; d.unsub(); clearInterval(d.timer);
+    const same = deck.filter((_, i) => d.mine[i] === theirs[i]).length;
+    const percent = Math.round(same / deck.length * 100);
+    const list = equal => deck.map((c, i) => (d.mine[i] === theirs[i]) === equal
+      ? detail(c, `Toi : ${label(d.mine[i])} · L'autre : ${label(theirs[i])}`) : null).filter(Boolean);
+    screen(el("div", { className: "box" }, el("h2", { textContent: "Votre lien" }),
+        el("div", { className: "score", textContent: `${percent} %` }),
+        el("div", { className: "gauge" }, el("i", { style: `width:${percent}%` })),
+        el("p", { className: "note", textContent: verdict(percent) }),
+        el("p", { textContent: `${same} réponses identiques, ${deck.length - same} différentes` })),
+      el("h2", { textContent: "D'accord" }), ...list(true),
+      el("h2", { textContent: "Pas d'accord" }), ...list(false),
+      button("Accueil", home));
+  } catch {
+    if (D === d) failure("Résultats indisponibles.", () => joinGame(d.code));
+  } finally { d.fetching = false; }
+}
+
+async function quit() {
+  const d = D;
+  if (d) {
+    if (!confirm("Quitter la partie ?")) return;
+    const leave = () => d.f.updateDoc(d.ref, { left: d.role });
+    stopDuel();
+    (d.data.guest ? leave() : d.f.deleteDoc(d.ref).catch(leave)).catch(() => {});
+  }
+  home();
+}
+
+/* ========= CODE SECRET ========= */
+const hidden = document.getElementById("hidden");
+const overlay = document.getElementById("secret");
+const code = CONFIG.secretCode.slice(0, 4).toLowerCase();
+let typed = "";
+function check(text) {
+  if (!onHome || !text.toLowerCase().endsWith(code)) return;
+  typed = ""; hidden.value = ""; hidden.blur();
+  overlay.style.display = "flex";
+}
+document.addEventListener("keydown", e => {
+  if (!onHome || e.target.tagName === "INPUT" || e.key.length !== 1) return;
+  typed = (typed + e.key).slice(-code.length);
+  check(typed);
+});
+hidden.addEventListener("input", () => check(hidden.value));
+document.getElementById("goSecret").onclick = () => { overlay.style.display = "none"; solo(true); };
+document.getElementById("duelSecret").onclick = () => { overlay.style.display = "none"; createGame(true); };
+document.getElementById("closeSecret").onclick = () => overlay.style.display = "none";
+
+/* ========= DÉMARRAGE ========= */
+window.addEventListener("offline", () => toast("Vous êtes hors ligne."));
+window.addEventListener("online", () => toast("Connexion rétablie."));
+if (CONFIG.tmdbLogo) document.getElementById("footer").append(image(CONFIG.tmdbLogo, "TMDB"));
+
+const invited = new URLSearchParams(location.search).get("partie");
+const current = store.get("sop_game", null);
+home();
+if (invited) joinGame(invited);
+else if (current) joinGame(current);
+</script>
+</body>
+</html>
