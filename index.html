@@ -414,7 +414,8 @@ async function results(d) {
         el("p", { textContent: `${same} réponses identiques, ${deck.length - same} différentes` })),
       el("h2", { textContent: "D'accord" }), ...list(true),
       el("h2", { textContent: "Pas d'accord" }), ...list(false),
-      button("Accueil", home));
+      button("Rejouer", () => { const secret = d.data.deck.some(c => c.photo.startsWith("images/secret/")); stopDuel(); createGame(secret); }),
+      button("Accueil", home, "ghost"));
   } catch {
     if (D === d) failure("Résultats indisponibles.", () => joinGame(d.code));
   } finally { d.fetching = false; }
