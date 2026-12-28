@@ -52,6 +52,18 @@ input.join{width:100%;padding:10px;border:2px dashed var(--ink);background:#fff;
 #hidden{position:fixed;bottom:8px;left:8px;width:90px;opacity:.15;font-size:14px;padding:4px;z-index:5}
 #toast{position:fixed;bottom:12px;left:12px;right:12px;background:var(--ink);color:#fff;padding:12px;display:none;z-index:9}
 footer{font-size:.65rem;margin-top:18px}footer img{height:14px;display:block;margin:4px auto}
+/* Qui est-ce ? : noir et blanc */
+.ck{background:#fff;color:#000;border:3px solid #000;box-shadow:6px 6px 0 #000;padding:12px;margin:14px 0}
+.ck h2,.ck p,.ck b{color:#000}
+.ck-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.ck-grid button{font-size:.75rem;padding:0;margin:0;background:#fff;color:#000;border:2px solid #000;box-shadow:none;aspect-ratio:2/3;overflow:hidden;letter-spacing:0;text-transform:none}
+.ck-grid button.picked{background:#000;color:#fff}
+.ck-grid img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.1)}
+.ck-grid button.off{opacity:.25;text-decoration:line-through}
+.ck button{background:#000;color:#fff;box-shadow:4px 4px 0 #888;border:2px solid #000}
+.ck button.ghost{background:#fff;color:#000}
+.ck-log{text-align:left;font-size:.8rem;max-height:160px;overflow:auto;border:2px solid #000;padding:8px;background:#f2f2f2}
+.ck-log p{margin:4px 0}
 @keyframes drop{from{opacity:0;transform:scale(1.12) rotate(4deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes fill{from{width:0}}
@@ -66,6 +78,7 @@ footer{font-size:.65rem;margin-top:18px}footer img{height:14px;display:block;mar
   <h2>Dossier<br>classé ouvert</h2>
   <button id="goSecret">Jouer seul</button>
   <button id="duelSecret">Créer un duel secret</button>
+  <button id="ckSecret">Qui est-ce ? (1v1)</button>
   <button class="ghost" id="closeSecret">Refermer</button>
 </div></div>
 <div id="toast" role="alert"></div>
@@ -93,6 +106,15 @@ const SECRET_IMAGES = [
   { file: "spiderman.jpg", name: "Spider-Man", desc: "" },
   { file: "autre.png", name: "Autre nom", desc: "Une description" },
 ];
+
+/* Images du mode « Qui est-ce ? », dans images/cki/ (24 minimum) */
+const CKI_IMAGES = [
+  "perso01.jpg","perso02.jpg","perso03.jpg","perso04.jpg","perso05.jpg","perso06.jpg",
+  "perso07.jpg","perso08.jpg","perso09.jpg","perso10.jpg","perso11.jpg","perso12.jpg",
+  "perso13.jpg","perso14.jpg","perso15.jpg","perso16.jpg","perso17.jpg","perso18.jpg",
+  "perso19.jpg","perso20.jpg","perso21.jpg","perso22.jpg","perso23.jpg","perso24.jpg",
+];
+const CKI_SIZE = 24;
 
 /* ========= OUTILS ========= */
 const app = document.getElementById("app");
@@ -304,6 +326,9 @@ async function joinGame(raw) {
     const g = snap.data();
     if (g.expiresAt.toMillis() < Date.now()) return failure("Cette partie a expiré.");
     if (g.left) return failure("Cette partie a été abandonnée.");
+    if (g.mode === "ck") {
+      if (g.host !== f.uid && g.guest !== f.uid && g.guest) return failure("Partie complète.");
+    }
     if (g.host !== f.uid && g.guest !== f.uid) await f.updateDoc(ref, { guest: f.uid, guestSeen: f.serverTimestamp() });
     if (id === run) await enterGame(code);
   } catch (e) {
@@ -318,6 +343,7 @@ async function enterGame(code) {
   const snap = await f.getDoc(ref);
   if (!snap.exists() || snap.data().expiresAt.toMillis() < Date.now()) { localStorage.removeItem("sop_game"); throw new Error("Partie introuvable ou expirée."); }
   const g = snap.data();
+  if (g.mode === "ck") return enterCK(code, f, ref, g, id);
   const role = g.host === f.uid ? "host" : "guest";
   const answerRef = f.doc(f.db, "games", code, "answers", f.uid);
   const saved = await f.getDoc(answerRef);
@@ -432,6 +458,142 @@ async function quit() {
   home();
 }
 
+/* ========= QUI EST-CE ? (1v1, mode secret) ========= */
+function ckPick(files) {
+  return shuffle(files).slice(0, CKI_SIZE).map(file => ({ file, src: "images/cki/" + encodeURIComponent(file) }));
+}
+async function createCK() {
+  const id = ++run;
+  loading("Création de la partie…");
+  try {
+    const f = await firebase();
+    const board = ckPick(CKI_IMAGES);
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const code = [...crypto.getRandomValues(new Uint8Array(6))].map(n => chars[n % 32]).join("");
+    if (id !== run) return;
+    await f.setDoc(f.doc(f.db, "games", code), {
+      mode: "ck", host: f.uid, guest: null, board: board.map(b => b.file), left: "",
+      hostPick: null, guestPick: null, turn: "host", log: [], winner: null,
+      createdAt: f.serverTimestamp(), hostSeen: f.serverTimestamp(), guestSeen: null,
+      expiresAt: f.Timestamp.fromMillis(Date.now() + 2 * 3600000)
+    });
+    if (id === run) await enterGame(code);
+  } catch (e) { if (id === run) failure("Impossible de créer la partie. " + e.message, createCK); }
+}
+
+async function enterCK(code, f, ref, g, id) {
+  const role = g.host === f.uid ? "host" : "guest";
+  if (id !== run) return;
+  stopDuel();
+  const d = D = { f, code, ref, role, other: role === "host" ? "guest" : "host", data: g, view: "", beat: 0, ck: true };
+  store.set("sop_game", code);
+  store.set("sop_old", [...store.get("sop_old", []).filter(x => x.code !== code), { code, exp: g.expiresAt.toMillis() }]);
+  d.unsub = f.onSnapshot(ref, { includeMetadataChanges: true }, s => {
+    if (D !== d) return;
+    if (!s.exists()) { stopDuel(); return failure("La partie n'existe plus."); }
+    d.data = s.data();
+    ckUpdate(d);
+  }, () => { if (D === d) { stopDuel(); failure("Synchronisation interrompue.", () => joinGame(code)); } });
+  d.timer = setInterval(() => {
+    if (++d.beat % 4 === 0) f.updateDoc(ref, { [role + "Seen"]: f.serverTimestamp() }).catch(() => {});
+  }, 5000);
+}
+
+function ckUpdate(d) {
+  const g = d.data;
+  if (g.left && g.left !== d.role) { stopDuel(); localStorage.removeItem("sop_game"); return failure("Votre adversaire a quitté la partie."); }
+  if (!g.guest) {
+    if (d.view === "lobby") return;
+    d.view = "lobby";
+    const link = `${location.origin}${location.pathname}?partie=${d.code}`;
+    screen(el("div", { className: "box" }, el("h2", { textContent: "Ton code" }),
+      el("div", { className: "code", textContent: d.code }),
+      button("Copier le lien", () => navigator.clipboard?.writeText(link).then(() => toast("Lien copié !")).catch(() => toast(link)) ?? toast(link)),
+      el("div", { className: "spin" }), el("p", { textContent: "En attente du second joueur…" })), button("Annuler", quit, "quit"));
+    return;
+  }
+  const myPick = g[d.role + "Pick"], otherPick = g[d.other + "Pick"];
+  if (!myPick) {
+    const key = "pick" + g.board.length;
+    if (d.view === key) return;
+    d.view = key;
+    return ckPickScreen(d, g);
+  }
+  if (!otherPick) {
+    if (d.view === "waitPick") return;
+    d.view = "waitPick";
+    return screen(el("div", { className: "ck" }, el("h2", { textContent: "Personnage choisi" }),
+      el("p", { textContent: "En attente que ton adversaire choisisse le sien…" }), el("div", { className: "spin" })), button("Quitter", quit, "quit"));
+  }
+  ckPlay(d);
+}
+
+function ckPickScreen(d, g) {
+  const grid = el("div", { className: "ck-grid" });
+  g.board.forEach(file => {
+    const b = el("button", { type: "button", onclick: async () => {
+      if (d.picking) return;
+      d.picking = true;
+      try { await d.f.updateDoc(d.ref, { [d.role + "Pick"]: file, [d.role + "Seen"]: d.f.serverTimestamp() }); }
+      catch { d.picking = false; toast("Choix non enregistré, réessayez."); }
+    } });
+    b.append(image("images/cki/" + encodeURIComponent(file), file));
+    grid.append(b);
+  });
+  screen(el("div", { className: "ck" }, el("h2", { textContent: "Choisis ton perso" }),
+    el("p", { textContent: "Ton adversaire ne le verra pas. Tape sur une carte." }), grid), button("Quitter", quit, "quit"));
+}
+
+function ckPlay(d) {
+  const g = d.data;
+  const myTurn = g.turn === d.role && !g.winner;
+  const log = el("div", { className: "ck-log" }, ...(g.log || []).map(m => el("p", { textContent: m })));
+  const grid = el("div", { className: "ck-grid" });
+  const eliminated = g[d.role + "Out"] || [];
+  g.board.forEach(file => {
+    const b = el("button", { type: "button", className: eliminated.includes(file) ? "off" : "", onclick: () => {
+      if (!eliminated.includes(file)) return;
+    } });
+    const off = eliminated.includes(file);
+    b.className = off ? "off" : "";
+    b.onclick = () => {
+      const list = [...(g[d.role + "Out"] || [])];
+      const i = list.indexOf(file);
+      if (i >= 0) list.splice(i, 1); else list.push(file);
+      d.f.updateDoc(d.ref, { [d.role + "Out"]: list }).catch(() => toast("Mise à jour impossible."));
+    };
+    b.append(image("images/cki/" + encodeURIComponent(file), file));
+    grid.append(b);
+  });
+  const mine = g[d.role + "Pick"];
+  const status = g.winner
+    ? (g.winner === d.role ? "Tu as gagné !" : "Tu as perdu.")
+    : (myTurn ? "À toi de poser une question !" : "Tour de ton adversaire…");
+  const actions = [];
+  if (!g.winner) {
+    actions.push(button(myTurn ? "J'ai une question" : "Attendre", () => {
+      const q = prompt("Pose ta question (oui/non) :");
+      if (!q) return;
+      const entry = `${d.role === "host" ? "Joueur 1" : "Joueur 2"} : ${q.trim()}`;
+      d.f.updateDoc(d.ref, { log: [...(g.log || []), entry], turn: d.other }).catch(() => toast("Question non envoyée."));
+    }, myTurn ? "" : "ghost"));
+    actions.push(button("Répondre / deviner", () => {
+      const guess = prompt("Quel est le personnage de ton adversaire ? (indique son nom ou la carte)");
+      if (!guess) return;
+      const fileGuess = g.board.includes(guess.trim()) ? guess.trim() : null;
+      const isRight = fileGuess && fileGuess === g[d.other + "Pick"];
+      const updates = isRight ? { winner: d.role } : { log: [...(g.log || []), `${d.role === "host" ? "Joueur 1" : "Joueur 2"} : tentative ratée`] };
+      d.f.updateDoc(d.ref, updates).catch(() => toast("Action impossible."));
+    }, "ghost"));
+  }
+  screen(el("div", { className: "ck" }, el("h2", { textContent: status }),
+      el("p", { textContent: "Perso choisi par toi : ✔ (caché à ton adversaire)" }),
+      el("p", { textContent: "Tape une carte pour la barrer ou la rouvrir." }), grid,
+      el("h2", { textContent: "Historique" }), log),
+    ...actions, button("Rejouer", createCK, "ghost"), button("Accueil", quit, "quit"));
+  if (mine === null) return;
+}
+
 /* ========= CODE SECRET ========= */
 const hidden = document.getElementById("hidden");
 const overlay = document.getElementById("secret");
@@ -450,6 +612,7 @@ document.addEventListener("keydown", e => {
 hidden.addEventListener("input", () => check(hidden.value));
 document.getElementById("goSecret").onclick = () => { overlay.style.display = "none"; solo(true); };
 document.getElementById("duelSecret").onclick = () => { overlay.style.display = "none"; createGame(true); };
+document.getElementById("ckSecret").onclick = () => { overlay.style.display = "none"; createCK(); };
 document.getElementById("closeSecret").onclick = () => overlay.style.display = "none";
 
 /* ========= DÉMARRAGE ========= */
