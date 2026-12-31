@@ -50,7 +50,7 @@ input.join{width:100%;padding:10px;border:2px dashed var(--ink);background:#fff;
 #hidden{position:fixed;bottom:8px;left:8px;width:90px;opacity:.15;font-size:14px;padding:4px;z-index:5}
 #toast{position:fixed;bottom:12px;left:12px;right:12px;background:var(--ink);color:#fff;padding:12px;display:none;z-index:9}
 footer{font-size:.65rem;margin-top:18px}footer img{height:14px;display:block;margin:4px auto}
-/* Qui est-ce ? : noir et blanc */
+/* Qui est-ce ? : portraits en couleur */
 .ck{background:#fff;color:#000;border:3px solid #000;box-shadow:6px 6px 0 #000;padding:12px;margin:14px 0}
 .ck h2,.ck p,.ck b{color:#000}
 .ck-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
@@ -103,30 +103,13 @@ const CONFIG = {
   }
 };
 
-/* Images du mode secret, dans images/secret/ */
-const SECRET_IMAGES = [
-  { file: "spiderman.jpg", name: "Spider-Man", desc: "" },
-  { file: "autre.png", name: "Autre nom", desc: "Une description" },
-];
-
-/* Images du mode « Qui est-ce ? », dans images/cki/ (24 minimum) */
+/* Images locales partagées par le mode secret et « Qui est-ce ? », dans images/cki/ */
 const CKI_IMAGES = [
-  "ah.jpg",
-  "aladin.jpg",
-  "belon.jpg",
-  "eli.jpg",
-  "grandp.jpg",
-  "gwen.jpg",
-  "jodep.jpg",
-  "jojo.jpg",
-  "jyp.jpg",
-  "mimi.jpg",
-  "pb.jpg",
-  "shrek.jpg",
-  "spiderman.jpg",
-  "yakari.jpg",
+  "ah.jpg","aladin.jpg","belon.jpg","eli.jpg","grandp.jpg","gwen.jpg","jodep.jpg",
+  "jojo.jpg","jyp.jpg","mimi.jpg","pb.jpg","shrek.jpg","spiderman.jpg","yakari.jpg",
 ];
-const CKI_SIZE = 24;
+const CKI_NAMES = { "spiderman.jpg": "Spider-Man" };
+const CKI_SIZE = 24; // Plafond : si moins de fichiers sont disponibles, tous sont utilisés.
 
 /* ========= OUTILS ========= */
 const app = document.getElementById("app");
@@ -191,8 +174,8 @@ async function celebrities(count) {
   return found.slice(0, count);
 }
 async function buildDeck(secret) {
-  const locals = secret ? shuffle(SECRET_IMAGES).slice(0, Math.ceil(CONFIG.rounds / 2))
-    .map(i => ({ name: i.name, desc: i.desc || "", photo: "images/secret/" + encodeURIComponent(i.file) })) : [];
+  const locals = secret ? shuffle(CKI_IMAGES).slice(0, Math.min(Math.ceil(CONFIG.rounds / 2), CKI_IMAGES.length))
+    .map(file => ({ name: CKI_NAMES[file] || file.replace(/\.[^.]+$/, "").replace(/^./, c => c.toUpperCase()), desc: "", photo: "images/cki/" + encodeURIComponent(file) })) : [];
   return shuffle([...locals, ...await celebrities(CONFIG.rounds - locals.length)]);
 }
 
@@ -461,7 +444,7 @@ async function results(d) {
         el("p", { textContent: `${same} réponses identiques, ${deck.length - same} différentes` })),
       el("h2", { textContent: "D'accord" }), ...list(true),
       el("h2", { textContent: "Pas d'accord" }), ...list(false),
-      button("Rejouer", () => { const secret = d.data.deck.some(c => c.photo.startsWith("images/secret/")); stopDuel(); createGame(secret); }),
+      button("Rejouer", () => { const secret = d.data.deck.some(c => c.photo.startsWith("images/cki/")); stopDuel(); createGame(secret); }),
       button("Accueil", home, "ghost"));
   } catch {
     if (D === d) failure("Résultats indisponibles.", () => joinGame(d.code));
