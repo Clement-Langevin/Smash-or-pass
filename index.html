@@ -206,7 +206,7 @@ function home() {
       <g transform="rotate(4 241 25)"><rect x="224" width="48" height="50" fill="#ffd92e"/><text x="248" y="38" text-anchor="middle" font-size="39" fill="#161513">S</text></g>
       <g transform="rotate(-2 292 25)"><rect x="275" width="48" height="50" fill="#e8391d"/><text x="299" y="38" text-anchor="middle" font-size="39" fill="#fff">S</text></g>
     </g></g>`;
-  screen(title, el("p", { className: "logo-note", textContent: "Pour une super soirée du nouvel an" }),
+  screen(title, el("p", { className: "logo-note", textContent: "Pour une super soirée jeu" }),
     el("div", { className: "box" }, el("h2", { textContent: "Tout seul" }), button("Mode classique", () => solo(false))),
     el("div", { className: "box alt" }, el("h2", { textContent: "À deux, à distance" }), button("Créer une partie", () => createGame(false)),
       el("p", { textContent: "ou tape le code de ton pote" }), input, button("Rejoindre", () => joinGame(input.value), "ghost")));
